@@ -51,6 +51,12 @@ svg text{fill:var(--sub);font-size:10px}
 <div class="card coach">
   <h2>🧑‍🏫 Coach</h2>
   <div id="coachText">Laden...</div>
+  <div class="row" style="margin-top:14px">
+    <div><label>Max. hartslag (optioneel)</label><input type="number" id="setHrMax" placeholder="ca. 170"></div>
+    <div><label>Rusthartslag (optioneel)</label><input type="number" id="setHrRest" placeholder="ca. 65"></div>
+    <div><button class="primary" id="btnZones" style="margin-top:0">Zones opslaan</button></div>
+  </div>
+  <p class="hint" id="zonesHint">Vul je HFmax (208 − 0,7 × leeftijd) en rusthartslag in, dan toont de coach je zones in slagen/min. Blijft op je eigen apparaat staan.</p>
 </div>
 
 <div class="card">
@@ -140,13 +146,53 @@ function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;',
  document.getElementById('attrib').textContent='Foto: '+p.f+' / Pexels';})();
 
 // ---- Coach ----
+function zoneStr(lo,hi,label){var zm=+localStorage.getItem('t_hrmax')||0,zr=+localStorage.getItem('t_hrrest')||0;
+ if(zm&&zr){return label+': '+Math.round(zr+lo*(zm-zr))+'-'+Math.round(zr+hi*(zm-zr))+' slagen/min';}
+ return label+': '+(Math.round(lo*100))+'-'+(Math.round(hi*100))+'% van je hartslagreserve';}
+function expectSets(last){
+ var v=(last||'').split(',').map(Number).filter(function(x){return !isNaN(x)&&x>0;});
+ if(!v.length)return null;
+ if(v.length>=2&&v.every(function(x){return x===v[0];}))return{txt:v.map(function(){return v[0]+1;}).join('/'),hint:'Vorige keer haalde je alle sets vol, dus een tandje erbij.'};
+ return{txt:v.join('/'),hint:'Minimaal dit niveau; zodra alle sets gelijk zijn, gaat er de keer erna een tandje bij.'};
+}
+function roeiAdvice(week,moment){
+ var z2=zoneStr(.6,.7,'Zone 2'),z3=zoneStr(.7,.8,'Zone 3'),z1='Zone 1 (laag: '+zoneStr(.5,.6,'herstel')+')';
+ if(week<=2)return{t:'3 min warm + 14 min gelijkmatig + 3 min cool-down',d:'ca. 20 min',hr:z2};
+ if(week<=4){if(moment===2)return{t:'3 min warm + 4x (3 min '+z3+', 2 min '+z1+') + 4 min cool-down',d:'ca. 25 min',hr:'interval'};
+  return{t:'3 min warm + 19 min gelijkmatig (laatste 5 min een tandje hoger: '+z3+') + 3 min cool-down',d:'ca. 25 min',hr:z2};}
+ if(week<=6){if(moment===2)return{t:'3 min warm + 5x (3 min '+z3+', 2 min '+z1+') + 3 min cool-down',d:'ca. 25-28 min',hr:'interval'};
+  return{t:'3 min warm + 22 min gelijkmatig + 3 min cool-down',d:'ca. 28 min',hr:z2};}
+ if(moment===2)return{t:'3 min warm + 4x (4 min '+z3+', 2 min '+z1+') + 3 min cool-down',d:'ca. 30 min',hr:'interval'};
+ return{t:'3 min warm + 24 min gelijkmatig + 3 min cool-down',d:'ca. 30 min',hr:z2};
+}
 function coachRemarks(sessions,plan){
  var parts=[];
+ var isTrain=plan&&(plan.type==='combi'||plan.type==='roeien'||plan.type==='kracht');
  if(plan){parts.push('<b>Vandaag op het programma: '+esc(plan.title)+'</b>'+(plan.description?'<br><span class="hint">'+esc(plan.description)+'</span>':''));}
  else{parts.push('<b>Vandaag staat er geen training gepland.</b> Rusten mag ook!');}
  var done=Sessions.filter(function(s){return s.type!=='rust';});
  var last=done[0];
- if(!last){parts.push('Nog geen trainingen opgeslagen. Begin vandaag met de oefening: vul hieronder in hoe het ging, dan houd ik je voortgang bij.');}
+ var week=1;
+ if(done.length){var first=done[done.length-1].date;var w=Math.floor((new Date(todayStr())-new Date(first))/6048e5)+1;week=Math.min(8,Math.max(1,w));}
+ if(isTrain){
+  var moment=(plan.title||'').indexOf('moment 2')>=0?2:1;
+  var roei=(plan.type==='combi'||plan.type==='roeien');
+  var kracht=(plan.type==='combi'||plan.type==='kracht');
+  if(roei){var ra=roeiAdvice(week,moment);
+   parts.push('<b>Roeien (week '+week+'):</b> '+ra.t+' ('+ra.d+')<br><span class="hint">Verwacht hartslagniveau: '+ra.hr+'</span>');}
+  if(kracht){
+   var pe=last?expectSets(last.pushups):null;
+   parts.push('<b>Opdrukken:</b> '+(pe?('richt '+pe.txt+' (3 sets)'):'3 sets op je max, noteer per set')+' <span class="hint">'+(pe?pe.hint:'Dit is je eerste keer, hier komt automatisch een doel te staan.')+'</span>');
+   var se=last?expectSets(last.situps):null;
+   parts.push('<b>Sit-ups:</b> '+(se?('richt '+se.txt+' (3 sets)'):'3 sets op je max')+' <span class="hint">'+(se?se.hint:'')+'</span>');
+   if(last&&last.shoulder_press){var m=last.shoulder_press.match(/(\d+)\D+(\d+)/);
+    if(m&&+m[2]>=12)parts.push('<b>Schouderdrukken:</b> vorige keer '+esc(last.shoulder_press)+' met 12+ herhalingen, probeer een kg zwaarder (3x8-12).');
+    else parts.push('<b>Schouderdrukken:</b> zelfde als vorige keer ('+esc(last.shoulder_press)+'), richt 3 sets van 8-12; bij 12 ga je zwaarder.');}
+   else parts.push('<b>Schouderdrukken:</b> 3 sets van 8-12 op een gewicht dat net haalbaar is.');
+   if(last&&last.plank_seconds!=null)parts.push('<b>Plank:</b> vorige keer '+last.plank_seconds+' sec, richt '+Math.round(last.plank_seconds+5)+' sec (3 sets).');
+   else parts.push('<b>Plank:</b> 3 sets van 30-60 sec.');}
+ }
+ if(!last){parts.push('Nog geen trainingen opgeslagen. Vul hieronder in hoe het ging, dan houd ik je voortgang bij.');}
  else{
   var dagen=Math.round((new Date(todayStr())-new Date(last.date))/864e5);
   parts.push('Laatste training: '+fmtDate(last.date)+' ('+esc(last.type)+')'+(dagen>0?', '+dagen+' dag(en) geleden.':', vandaag.'));
@@ -162,9 +208,13 @@ function coachRemarks(sessions,plan){
  }
  return '<ul>'+parts.map(function(p){return '<li>'+p+'</li>';}).join('')+'</ul>';
 }
-
 // ---- Form ----
 var selectedMood=null;
+document.getElementById('btnZones').addEventListener('click',function(){
+ localStorage.setItem('t_hrmax',document.getElementById('setHrMax').value||'');
+ localStorage.setItem('t_hrrest',document.getElementById('setHrRest').value||'');
+ document.getElementById('zonesHint').textContent='✅ Zones opgeslagen in je browser.';
+ refresh();});
 document.getElementById('fType').addEventListener('change',function(){var t=this.value;document.getElementById('fieldsRowing').style.display=(t==='combi'||t==='roeien')?'block':'none';document.getElementById('fieldsStrength').style.display=(t==='combi'||t==='kracht')?'block':'none';});
 Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(el){el.addEventListener('click',function(){Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(e){e.classList.remove('sel');});el.classList.add('sel');selectedMood=+el.getAttribute('data-v');});});
 function num(id){var v=document.getElementById(id).value;return v===''?null:+v;}
@@ -245,6 +295,8 @@ function refresh(){
    renderHistory(ss);renderCharts(ss);});});
 }
 document.getElementById('fType').addEventListener('change',function(){this.dataset.touched='1';});
+document.getElementById('setHrMax').value=localStorage.getItem('t_hrmax')||'';
+document.getElementById('setHrRest').value=localStorage.getItem('t_hrrest')||'';
 refresh().catch(function(e){document.getElementById('coachText').innerHTML='⚠️ Kan geen verbinding maken met de database: '+esc(e.message);});
 </script>
 </body>
