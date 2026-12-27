@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Trainingscoach</title>
+<style>
+:root{--bg:#0f172a;--card:rgba(15,23,42,.82);--txt:#f1f5f9;--sub:#94a3b8;--acc:#38bdf8;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--txt);background:#0f172a;background-size:cover;background-position:center;min-height:100vh}
+.overlay{background:rgba(10,15,28,.72);min-height:100vh;padding:24px}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--sub);font-size:.9rem;margin-bottom:16px}
+.card{background:var(--card);backdrop-filter:blur(6px);border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:18px;margin-bottom:16px}
+.coach{border-left:5px solid var(--acc)}
+.coach h2{margin:0 0 6px;font-size:1.15rem}
+.coach ul{margin:8px 0 0;padding-left:20px}
+.att{position:fixed;right:10px;bottom:8px;font-size:.7rem;color:rgba(255,255,255,.55);background:rgba(10,15,28,.5);padding:2px 8px;border-radius:8px}
+label{display:block;font-size:.85rem;color:var(--sub);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px 10px;border-radius:9px;border:1px solid rgba(148,163,184,.35);background:rgba(255,255,255,.08);color:var(--txt);font-size:16px}
+textarea{resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>div{flex:1;min-width:130px}
+.sets{display:flex;gap:8px}
+.sets input{padding:7px;text-align:center}
+.moods{display:flex;gap:8px;margin-top:6px}
+.mood{flex:1;text-align:center;padding:10px 4px;border-radius:10px;border:2px solid rgba(148,163,184,.3);background:rgba(255,255,255,.05);cursor:pointer;font-size:1.6rem;transition:.15s}
+.mood .lbl{display:block;font-size:.75rem;margin-top:4px;color:var(--sub)}
+.mood.sel{border-color:var(--acc);background:rgba(56,189,248,.18)}
+.mood.sel .lbl{color:var(--txt)}
+button.primary{width:100%;margin-top:16px;padding:12px;font-size:1.05rem;font-weight:600;border:none;border-radius:10px;background:var(--acc);color:#062033;cursor:pointer}
+button.primary:disabled{opacity:.5}
+.msg{margin-top:10px;font-size:.9rem;min-height:1.2em}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.2)}
+th{color:var(--sub);font-weight:600}
+.del{cursor:pointer;opacity:.5}
+.del:hover{opacity:1}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.chart h3{margin:0 0 8px;font-size:.95rem;color:var(--sub)}
+svg text{fill:var(--sub);font-size:10px}
+.hint{font-size:.78rem;color:var(--sub)}
+@media(max-width:700px){.overlay{padding:14px}.row{flex-direction:column}.row>div{min-width:100%}}
+</style>
+</head>
+<body>
+<div class="overlay"><div class="wrap">
+
+<div class="card coach">
+  <h2>🧑‍🏫 Coach</h2>
+  <div id="coachText">Laden...</div>
+</div>
+
+<div class="card">
+  <h2 style="margin:0 0 4px">Vandaag trainen</h2>
+  <div class="sub" id="formHint"></div>
+  <div class="row">
+    <div><label>Datum</label><input type="date" id="fDate"></div>
+    <div><label>Type training</label>
+      <select id="fType"><option value="roeien">Roeien</option><option value="kracht">Kracht</option><option value="anders">Anders</option><option value="rust">Rust/geen training</option></select></div>
+  </div>
+  <div id="fieldsRowing" style="display:none">
+    <div class="row">
+      <div><label>Duur (minuten)</label><input type="number" id="rDur" min="0"></div>
+      <div><label>Afstand (meter)</label><input type="number" id="rDist" min="0"></div>
+      <div><label>Gem. hartslag</label><input type="number" id="rAvgHr" min="0"></div>
+      <div><label>Max. hartslag</label><input type="number" id="rMaxHr" min="0"></div>
+    </div>
+  </div>
+  <div id="fieldsStrength" style="display:none">
+    <label>Opdrukken (aantal per set, 3 sets)</label>
+    <div class="sets"><input type="number" id="kPush1" placeholder="Set 1"><input type="number" id="kPush2" placeholder="Set 2"><input type="number" id="kPush3" placeholder="Set 3"></div>
+    <label>Sit-ups (aantal per set, 3 sets)</label>
+    <div class="sets"><input type="number" id="kSit1" placeholder="Set 1"><input type="number" id="kSit2" placeholder="Set 2"><input type="number" id="kSit3" placeholder="Set 3"></div>
+    <div class="row">
+      <div><label>Schouderdrukken (kg x herh., bijv. 10x12)</label><input id="kSh" placeholder="10x12"></div>
+      <div><label>Halter-rows (kg x herh.)</label><input id="kRow" placeholder="10x12"></div>
+      <div><label>Plank (seconden)</label><input type="number" id="kPlank" min="0"></div>
+    </div>
+  </div>
+  <label>Hoe ging het?</label>
+  <div class="moods" id="moods">
+    <div class="mood" data-v="0">😫<span class="lbl">Uitgeput</span></div>
+    <div class="mood" data-v="1">😐<span class="lbl">Meh</span></div>
+    <div class="mood" data-v="2">🙂<span class="lbl">Blij</span></div>
+    <div class="mood" data-v="3">🤩<span class="lbl">Enthousiast</span></div>
+  </div>
+  <label>Notities</label>
+  <textarea id="fNotes" rows="2" placeholder="Bijv. laatste interval zwaar, goede techniek..."></textarea>
+  <button class="primary" id="btnSave">Opslaan</button>
+  <div class="msg" id="saveMsg"></div>
+</div>
+
+<div class="card">
+  <h2 style="margin:0 0 10px">📈 Grafieken per onderdeel</h2>
+  <div class="charts" id="charts"></div>
+  <p class="hint">Grafieken tonen kracht-sessies (push-ups/sit-ups totaal) en roei-sessies (duur, hartslag), plus je stemming over tijd.</p>
+</div>
+
+<div class="card">
+  <h2 style="margin:0 0 10px">🗓 Training geschiedenis</h2>
+  <table id="histTable"><thead><tr><th>Datum</th><th>Type</th><th>Details</th><th>Hartslag</th><th>Ging het</th><th>Notities</th><th></th></tr></thead><tbody></tbody></table>
+  <p class="hint" id="histEmpty" style="display:none">Nog geen trainingen opgeslagen. Vul hierboven je eerste sessie in!</p>
+</div>
+
+</div></div>
+<div class="att" id="attrib"></div>
+
+<script>
+// ---- Config ----
+var SUPA_URL='https://gspuzicxsgrywnuwdttv.supabase.co';
+var SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdzcHV6aWN4c2dyeXdudXdkdHR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyNDU2NzUsImV4cCI6MjEwNzgyMTY3NX0.qJr5JX-eN4tYCUUO_fUzKCM6F3XOefNOjwlRYxP-R4g';
+var BGPHOTOS=[
+ {id:41439536,f:'Jan van der Wolf'},{id:33321740,f:'Jan van der Wolf'},
+ {id:17881052,f:'Matthias Groeneveld'},{id:20169666,f:'Kadir Avsar'},
+ {id:18847597,f:'Jonas Thomann'},{id:23439904,f:'Matthias Groeneveld'},
+ {id:33679105,f:'Leon Hellegers'}];
+var MOODS=['😫 Uitgeput','😐 Meh','🙂 Blij','🤩 Enthousiast'];
+
+// ---- Supabase REST helpers ----
+function supa(path,opts){opts=opts||{};opts.headers=Object.assign({'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY},opts.headers||{});return fetch(SUPA_URL+'/rest/v1/'+path,opts).then(function(r){if(!r.ok)throw new Error('Supabase '+r.status);return r.json();});}
+function loadSessions(){return supa('training_sessions?order=date.desc,created_at.desc');}
+function loadPlan(dow){return supa('training_plan?day_of_week=eq.'+dow).then(function(a){return a[0]||null;});}
+function insertSession(row){return supa('training_sessions',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(row)});}
+function deleteSession(id){return supa('training_sessions?id=eq.'+id,{method:'DELETE'});}
+
+// ---- Helpers ----
+function todayStr(){var d=new Date();return d.toISOString().slice(0,10);}
+function isoWeek(d){var dt=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=dt.getUTCDay()||7;dt.setUTCDate(dt.getUTCDate()+4-day);var y0=new Date(Date.UTC(dt.getUTCFullYear(),0,1));return Math.ceil((((dt-y0)/864e5)+1)/7);}
+function setsToText(a,b,c){var v=[a,b,c].filter(function(x){return x!==''&&x!=null&&x!==undefined});return v.length?v.join(','):null;}
+function total(sets){return (sets||'').split(',').filter(Boolean).reduce(function(s,x){return s+(+x||0);},0);}
+function fmtDate(s){if(!s)return'';var p=s.split('-');return p[2]+'-'+p[1]+'-'+p[0];}
+function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+// ---- Background ----
+(function(){var p=BGPHOTOS[isoWeek(new Date())%BGPHOTOS.length];
+ document.body.style.backgroundImage='url(https://images.pexels.com/photos/'+p.id+'/pexels-photo-'+p.id+'.jpeg?auto=compress&cs=tinysrgb&w=1920)';
+ document.getElementById('attrib').textContent='Foto: '+p.f+' / Pexels';})();
+
+// ---- Coach ----
+function coachRemarks(sessions,plan){
+ var parts=[];
+ if(plan){parts.push('<b>Vandaag op het programma: '+esc(plan.title)+'</b>'+(plan.description?'<br><span class="hint">'+esc(plan.description)+'</span>':''));}
+ else{parts.push('<b>Vandaag staat er geen training gepland.</b> Rusten mag ook!');}
+ var done=Sessions.filter(function(s){return s.type!=='rust';});
+ var last=done[0];
+ if(!last){parts.push('Nog geen trainingen opgeslagen. Begin vandaag met de oefening: vul hieronder in hoe het ging, dan houd ik je voortgang bij.');}
+ else{
+  var dagen=Math.round((new Date(todayStr())-new Date(last.date))/864e5);
+  parts.push('Laatste training: '+fmtDate(last.date)+' ('+esc(last.type)+')'+(dagen>0?', '+dagen+' dag(en) geleden.':', vandaag.'));
+  if(dagen>=4){parts.push('Het is even geleden, start rustig om blessures te voorkomen.');}
+  var recent=done.slice(0,3).filter(function(s){return s.mood!=null;});
+  if(recent.length>=3){var avg=recent.reduce(function(s,x){return s+x.mood;},0)/recent.length;
+   if(avg<1)parts.push('Je gaf de laatste trainingen aan dat het zwaar was. Overweeg een lichtere sessie (Zone 2 in plaats van Zone 3).');
+   else if(avg>=2.5)parts.push('Je zit er goed bij, prima moment om het schema een stapje zwaarder te maken.');}
+  var pushes=done.filter(function(s){return s.pushups;}).slice(0,2);
+  if(pushes.length===2){var t0=total(pushes[0].pushups),t1=total(pushes[1].pushups);
+   if(t1>t0)parts.push('Je opdruk-totaal ging van '+t0+' naar '+t1+', mooi bezig!');
+   else if(t1<t0)parts.push('Je opdruk-totaal was deze keer lager ('+t1+' vs '+t0+'). Kan aan herstel of vermoeidheid liggen.');}
+ }
+ return '<ul>'+parts.map(function(p){return '<li>'+p+'</li>';}).join('')+'</ul>';
+}
+
+// ---- Form ----
+var selectedMood=null;
+document.getElementById('fType').addEventListener('change',function(){var t=this.value;document.getElementById('fieldsRowing').style.display=t==='roeien'?'block':'none';document.getElementById('fieldsStrength').style.display=t==='kracht'?'block':'none';});
+Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(el){el.addEventListener('click',function(){Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(e){e.classList.remove('sel');});el.classList.add('sel');selectedMood=+el.getAttribute('data-v');});});
+function num(id){var v=document.getElementById(id).value;return v===''?null:+v;}
+
+document.getElementById('btnSave').addEventListener('click',function(){
+ var btn=this;btn.disabled=true;btn.textContent='Opslaan...';
+ var type=document.getElementById('fType').value, row={date:document.getElementById('fDate').value||todayStr(),type:type,
+   duration_minutes:num('rDur'),distance_m:num('rDist'),avg_hr:num('rAvgHr'),max_hr:num('rMaxHr'),
+   pushups:(type==='kracht')?setsToText(num('kPush1'),num('kPush2'),num('kPush3')):null,
+   situps:(type==='kracht')?setsToText(num('kSit1'),num('kSit2'),num('kSit3')):null,
+   shoulder_press:(type==='kracht')?(document.getElementById('kSh').value||null):null,
+   db_rows:(type==='kracht')?(document.getElementById('kRow').value||null):null,
+   plank_seconds:(type==='kracht')?num('kPlank'):null,
+   mood:selectedMood,notes:document.getElementById('fNotes').value||null};
+ insertSession(row).then(function(){document.getElementById('saveMsg').textContent='✅ Opgeslagen! Tot de volgende training.';
+  document.getElementById('fNotes').value='';selectedMood=null;Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(e){e.classList.remove('sel');});
+  refresh();}).catch(function(e){document.getElementById('saveMsg').textContent='❌ Opslaan mislukt: '+e.message;})
+  .finally(function(){btn.disabled=false;btn.textContent='Opslaan';});
+});
+
+// ---- History ----
+function renderHistory(sessions){
+ var tb=document.querySelector('#histTable tbody');tb.innerHTML='';
+ document.getElementById('histEmpty').style.display=sessions.length?'none':'block';
+ sessions.forEach(function(s){
+  var det=[];
+  if(s.duration_minutes!=null)det.push(s.duration_minutes+' min');
+  if(s.distance_m!=null)det.push(s.distance_m+' m');
+  if(s.pushups)det.push('Opdruk: '+s.pushups+' (totaal '+total(s.pushups)+')');
+  if(s.situps)det.push('Sit-ups: '+s.situps+' (totaal '+total(s.situps)+')');
+  if(s.shoulder_press)det.push('Schouderdruk: '+s.shoulder_press);
+  if(s.db_rows)det.push('Rows: '+s.db_rows);
+  if(s.plank_seconds!=null)det.push('Plank: '+s.plank_seconds+'s');
+  var hr=(s.avg_hr?s.avg_hr:'-')+(s.max_hr?' / '+s.max_hr:'');
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td>'+fmtDate(s.date)+'</td><td>'+esc(s.type)+'</td><td>'+esc(det.join(' · '))+'</td><td>'+hr+'</td><td>'+(s.mood!=null?MOODS[s.mood]:'-')+'</td><td>'+esc(s.notes||'')+'</td><td><span class="del" title="Verwijder">🗑</span></td>';
+  tr.querySelector('.del').addEventListener('click',function(){if(confirm('Deze training verwijderen?')){deleteSession(s.id).then(refresh);}});
+  tb.appendChild(tr);
+ });
+}
+
+// ---- Charts (inline SVG) ----
+function lineChart(title,pts,unit){
+ var el=document.createElement('div');el.className='chart';
+ if(pts.length<2){el.innerHTML='<h3>'+esc(title)+'</h3><p class="hint">Nog minimaal 2 metingen nodig.</p>';return el;}
+ var W=300,H=140,P=28,vals=pts.map(function(p){return p.v;}),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
+ if(mn===mx){mn-=1;mx+=1;}var pad=(mx-mn)*.12;mn-=pad;mx+=pad;
+ function X(i){return P+(W-2*P)*(pts.length===1?0:i/(pts.length-1));}
+ function Y(v){return H-P-(H-2*P)*((v-mn)/(mx-mn));}
+ var d='M'+pts.map(function(p,i){return X(i).toFixed(1)+','+Y(p.v).toFixed(1);}).join('L');
+ var dots=pts.map(function(p,i){return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="3.5" fill="#38bdf8"><title>'+p.d+': '+p.v+unit+'</title></circle>';}).join('');
+ var lbls=pts.map(function(p,i){return (i%Math.ceil(pts.length/6)===0)?'<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle">'+p.d.slice(5)+'</text>':'';}).join('');
+ el.innerHTML='<h3>'+esc(title)+'</h3><svg viewBox="0 0 '+W+' '+H+'" width="100%"><path d="'+d+'" fill="none" stroke="#38bdf8" stroke-width="2"/>'+dots+
+  '<text x="'+P+'" y="'+(P-8)+'" text-anchor="start">'+Math.round(mx)+'</text><text x="'+P+'" y="'+(H-P+12)+'">'+Math.round(mn)+'</text>'+lbls+'</svg>';
+ return el;
+}
+function renderCharts(sessions){
+ var c=document.getElementById('charts');c.innerHTML='';
+ var asc=sessions.slice().reverse();
+ c.appendChild(lineChart('Opdrukken (totaal per sessie)',asc.filter(function(s){return s.pushups;}).map(function(s){return{d:s.date,v:total(s.pushups)};}),''));
+ c.appendChild(lineChart('Sit-ups (totaal per sessie)',asc.filter(function(s){return s.situps;}).map(function(s){return{d:s.date,v:total(s.situps)};}),''));
+ c.appendChild(lineChart('Roei-duur (min)',asc.filter(function(s){return s.duration_minutes!=null;}).map(function(s){return{d:s.date,v:s.duration_minutes};}),' min'));
+ c.appendChild(lineChart('Gem. hartslag (roeien)',asc.filter(function(s){return s.avg_hr!=null;}).map(function(s){return{d:s.date,v:s.avg_hr};}),''));
+ c.appendChild(lineChart('Plank (sec)',asc.filter(function(s){return s.plank_seconds!=null;}).map(function(s){return{d:s.date,v:s.plank_seconds};}),'s'));
+ c.appendChild(lineChart('Stemming (0=uitgeput, 3=enthousiast)',asc.filter(function(s){return s.mood!=null;}).map(function(s){return{d:s.date,v:s.mood};}),''));
+}
+
+// ---- Main loop ----
+var Sessions=[];
+function refresh(){
+ return loadSessions().then(function(ss){Sessions=ss;
+  return loadPlan((new Date().getDay()+6)%7).then(function(plan){
+   document.getElementById('coachText').innerHTML=coachRemarks(ss,plan);
+   document.getElementById('fDate').value=todayStr();
+   if(plan){var sel=document.getElementById('fType');
+    if(!sel.dataset.touched){sel.value=plan.type==='rust'?'rust':plan.type;sel.dispatchEvent(new Event('change'));}}
+   document.getElementById('formHint').textContent='Na opslaten weet de coach dat je vandaag getraind hebt.';
+   renderHistory(ss);renderCharts(ss);});});
+}
+document.getElementById('fType').addEventListener('change',function(){this.dataset.touched='1';});
+refresh().catch(function(e){document.getElementById('coachText').innerHTML='⚠️ Kan geen verbinding maken met de database: '+esc(e.message);});
+</script>
+</body>
+</html>
