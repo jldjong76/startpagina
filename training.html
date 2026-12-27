@@ -59,7 +59,7 @@ svg text{fill:var(--sub);font-size:10px}
   <div class="row">
     <div><label>Datum</label><input type="date" id="fDate"></div>
     <div><label>Type training</label>
-      <select id="fType"><option value="roeien">Roeien</option><option value="kracht">Kracht</option><option value="anders">Anders</option><option value="rust">Rust/geen training</option></select></div>
+      <select id="fType"><option value="combi">Combi (roeien + kracht)</option><option value="roeien">Alleen roeien</option><option value="kracht">Alleen kracht</option><option value="anders">Anders</option><option value="rust">Rust/geen training</option></select></div>
   </div>
   <div id="fieldsRowing" style="display:none">
     <div class="row">
@@ -96,7 +96,7 @@ svg text{fill:var(--sub);font-size:10px}
 <div class="card">
   <h2 style="margin:0 0 10px">📈 Grafieken per onderdeel</h2>
   <div class="charts" id="charts"></div>
-  <p class="hint">Grafieken tonen kracht-sessies (push-ups/sit-ups totaal) en roei-sessies (duur, hartslag), plus je stemming over tijd.</p>
+  <p class="hint">Combi-sessies tellen voor alle grafieken: opdrukken/sit-ups totaal, roei-duur, hartslag, plank en je stemming over tijd.</p>
 </div>
 
 <div class="card">
@@ -165,19 +165,19 @@ function coachRemarks(sessions,plan){
 
 // ---- Form ----
 var selectedMood=null;
-document.getElementById('fType').addEventListener('change',function(){var t=this.value;document.getElementById('fieldsRowing').style.display=t==='roeien'?'block':'none';document.getElementById('fieldsStrength').style.display=t==='kracht'?'block':'none';});
+document.getElementById('fType').addEventListener('change',function(){var t=this.value;document.getElementById('fieldsRowing').style.display=(t==='combi'||t==='roeien')?'block':'none';document.getElementById('fieldsStrength').style.display=(t==='combi'||t==='kracht')?'block':'none';});
 Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(el){el.addEventListener('click',function(){Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(e){e.classList.remove('sel');});el.classList.add('sel');selectedMood=+el.getAttribute('data-v');});});
 function num(id){var v=document.getElementById(id).value;return v===''?null:+v;}
 
 document.getElementById('btnSave').addEventListener('click',function(){
  var btn=this;btn.disabled=true;btn.textContent='Opslaan...';
- var type=document.getElementById('fType').value, row={date:document.getElementById('fDate').value||todayStr(),type:type,
-   duration_minutes:num('rDur'),distance_m:num('rDist'),avg_hr:num('rAvgHr'),max_hr:num('rMaxHr'),
-   pushups:(type==='kracht')?setsToText(num('kPush1'),num('kPush2'),num('kPush3')):null,
-   situps:(type==='kracht')?setsToText(num('kSit1'),num('kSit2'),num('kSit3')):null,
-   shoulder_press:(type==='kracht')?(document.getElementById('kSh').value||null):null,
-   db_rows:(type==='kracht')?(document.getElementById('kRow').value||null):null,
-   plank_seconds:(type==='kracht')?num('kPlank'):null,
+ var type=document.getElementById('fType').value,isR=(type==='combi'||type==='roeien'),isK=(type==='combi'||type==='kracht'), row={date:document.getElementById('fDate').value||todayStr(),type:type,
+   duration_minutes:isR?num('rDur'):null,distance_m:isR?num('rDist'):null,avg_hr:isR?num('rAvgHr'):null,max_hr:isR?num('rMaxHr'):null,
+   pushups:isK?setsToText(num('kPush1'),num('kPush2'),num('kPush3')):null,
+   situps:isK?setsToText(num('kSit1'),num('kSit2'),num('kSit3')):null,
+   shoulder_press:isK?(document.getElementById('kSh').value||null):null,
+   db_rows:isK?(document.getElementById('kRow').value||null):null,
+   plank_seconds:isK?num('kPlank'):null,
    mood:selectedMood,notes:document.getElementById('fNotes').value||null};
  insertSession(row).then(function(){document.getElementById('saveMsg').textContent='✅ Opgeslagen! Tot de volgende training.';
   document.getElementById('fNotes').value='';selectedMood=null;Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(e){e.classList.remove('sel');});
